@@ -6,33 +6,33 @@ const studyCount=()=>label('每组模拟场次',`<select id="studyN">${html([100
 const check=(id,name,yes=false)=>`<label class="check"><input type="checkbox" id="${id}" ${yes?'checked':''}>${name}</label>`
 function researchBar(){
  return `<section class="studybar" aria-label="克制研究">${html([
-  ['tune','剧本 · '+esc(fieldName(ts[0])),'fieldDialog()'],['spark','反向配将','searchDialog()'],['chart','克制矩阵','matrixDialog()'],['lib','多队共存','searchDialog(2)'],['book',stock.on?'我的库 · 已启用':'我的库','inventory()'],['history','实战校准'+(samples.length?' · '+samples.length:''),'calibrate()']
+  ['tune',(chapterId(ts[0])?'':'选剧本 · ')+esc(chapterId(ts[0])?fieldName(ts[0]):'通用'),'fieldDialog()'],['spark','反向配将','searchDialog()'],['chart','克制矩阵','matrixDialog()'],['lib','多队共存','searchDialog(2)'],['book',stock.on?'我的库 · 已启用':'我的库','inventory()'],['history','实战校准'+(samples.length?' · '+samples.length:''),'calibrate()']
  ],([g,n,c],i)=>btn(ic(g,18)+'<span>'+n+'</span>'+(i?'':ic('down',14)),c,i?'':'studySeason'))}</section>`
 }
-function fieldDialog(id=chapterId(ts[0])){
+function fieldDialog(id=chapterId(ts[0]),backToHero=false){
  draft=ts.map(t=>chapterId(t)===id&&t.field?copy(t.field):{id})
  const q=chapters[id]
- modal('剧本与战场',`<select id="chapter" aria-label="选择剧本" onchange="fieldDialog(+this.value)">${html(chapters,([n],j)=>`<option value="${j}" ${j===id?'selected':''}>${n}</option>`)}</select>
+ modal('剧本与战场',`<select id="chapter" aria-label="选择剧本" onchange="fieldDialog(+this.value,${backToHero})">${html(chapters,([n],j)=>`<option value="${j}" ${j===id?'selected':''}>${n}</option>`)}</select>
  <p>${q[1]}</p>${id===31?label('剧本名',`<input id="alias" maxlength="12" value="${esc(draft[0].alias||'')}">`):''}
  ${(seals[id]||[]).map(([n,s])=>'<p>每队最多 '+n+' 项　'+s+'</p>').join('')}
- ${id===30?'<p>将星按对应名单提升一档骑、盾、弓或枪适性，并分别加 20 速度、统率、智力或武力。袁术、关银屏、陆逊主动率加 3 个百分点。SP荀彧、SP朱儁、SP曹真可触发二人协力。统御与双人缘分暂未结算。</p>':''}
+ ${id===30?'<p>将星按对应名单提升一档骑、盾、弓或枪适性，并分别加 20 速度、统率、智力或武力。袁术、关银屏、陆逊主动率加 3 个百分点。SP荀彧、SP朱儁、SP曹真可触发二人协力。凌统、张角、诸葛亮可降低已收录三人缘分要求。统御只作提示。</p>':''}
  ${id?'<div class="fields seasonSides">'+html(ts,(t,i)=>fieldForm(t,i,id))+'</div>':'<p>清除额外剧本修正，保留手动设置。退出基础赛季后恢复之前的兵书赛季。</p>'}
- <p>剧本参考 ${refLink('https://junshipt.cn/','军师配将台')} 与 ${refLink('https://sanzhan.slgsim.com/zh-hans/tactics/','战法图鉴')}。仅按所列条件结算，未核实的地图、机制和版本差异由你录入。武将范围以资料库标签为准，未校验全部解锁条件。不要重复填写已计入的增益。</p>`,btn('恢复通用','fieldDialog(0)','border')+ok('saveField('+id+')','应用剧本'),true)
+ <p>剧本参考 ${refLink('https://junshipt.cn/','军师配将台')} 与 ${refLink('https://sanzhan.slgsim.com/zh-hans/tactics/','战法图鉴')}。仅按所列条件结算，未核实的地图、机制和版本差异由你录入。武将范围以资料库标签为准，未校验全部解锁条件。不要重复填写已计入的增益。</p>`,btn('恢复通用','fieldDialog(0,'+backToHero+')','border')+ok('saveField('+id+','+backToHero+')','应用剧本'),true)
  for(let i=0;i<2;i++)if(id===29)listPerks(i)
 }
 const canS=id=>[4,17,27].includes(id),canCamp=id=>[9,11,16,18,26,27,31].includes(id)
 function fieldForm(t,i,id){
  let q=draft[i],ns=t.m.map(h=>h.n)
  return `<section class="studyCard"><h3>${side[i]} · ${esc(t.name)}</h3>
- ${id===30?check('star'+i,'已携带推演战法，启用将星',q.star):''}
+ ${id===30?check('star'+i,'只试算将星（装备推演后自动激活）',q.star):''}
  ${id===29?label('治军武将',`<select id="owner${i}" onchange="listPerks(${i})">${opts(['未启用',...ns.filter(n=>marshal[n])],q.owner)}</select>`)+'<div id="perks'+i+'"></div>':''}
  ${id===27?check('han'+i,'习武扶汉 · 两汉协力',q.han):''}
  ${canS(id)?'<h4>适性升至 S</h4>'+html(ns,(n,j)=>check('s'+i+j,n,q.s?.includes(n))):''}
  ${canCamp(id)?html(t.m,(h,j)=>label(h.n+' · 阵营',`<select id="camp${i}${j}">${opts(camps,q.camps?.[h.n]||h.f)}</select>`)):''}
- <h4>手动修正</h4>
+ ${chapterOptions(id,i,q)}<h4>手动修正</h4>
  ${label('生效对象',`<select id="target${i}">${opts(['全队',...ns],q.target)}</select>`)}
  <div class="fields">${html(attrs,(n,j)=>label(n+' 增量',input('attr'+i+j,q.attr?.[j]||0,-150,150)))}</div>
- <h4>从首回合开始</h4><div class="fields">${html(['增伤 %','减伤 %','主动率增量 %','持续回合'],(n,j)=>label(n,input('ef'+i+j,q[['atk','def','rate','rounds'][j]]??(j===3?8:0),j===3?1:-50,j===3?8:50)))}</div>
+ <h4>限时修正</h4><div class="fields">${html(['增伤 %','减伤 %','主动率增量 %','持续回合'],(n,j)=>label(n,input('ef'+i+j,q[['atk','def','rate','rounds'][j]]??(j===3?8:0),j===3?1:-50,j===3?8:50)))}</div>
  ${check('first'+i,'先攻',q.first)}<small>四维增量全程有效。限时效果按设定回合结算。</small></section>`
 }
 function nameAt(id){return $(id).selectedOptions[0].text}
@@ -40,7 +40,7 @@ function listPerks(i){
  const n=nameAt('owner'+i),q=draft[i]
  $('perks'+i).innerHTML=marshal[n]?'<p>最多两项，缘分类仅在已建模缘分生效时触发。</p>'+html(marshal[n],(s,j)=>check('perk'+i+j,s+' · '+traits[s],q.owner===n&&q.perks?.includes(s))):'<p>可选 '+Object.keys(marshal).join('、')+' 中已上阵的武将。</p>'
 }
-function saveField(id){
+function saveField(id,backToHero=false){
  let next=copy(ts)
  for(let [i,t] of next.entries()){
   let q={id}
@@ -50,7 +50,9 @@ function saveField(id){
    q.first=$('first'+i).checked;q.target=+$('target'+i).value?nameAt('target'+i):''
    if(canS(id)){q.s=t.m.filter((h,j)=>$('s'+i+j).checked).map(h=>h.n);if(q.s.length>(id===27?2:1))return toast('请减少'+side[i]+'的适性提升人数')}
    if(canCamp(id))q.camps=Object.fromEntries(t.m.map((h,j)=>[h.n,nameAt('camp'+i+j)]).filter(([n,c],j)=>t.m[j].f!==c))
-   if(id===30)q.star=$('star'+i).checked
+   if(id===30){q.star=!lySlots(t).length&&$('star'+i).checked;q.even=$('even'+i).checked}
+   if(id>3&&id!==30)for(let k of ['begin','pace','rush','care'])q[k]=get(k+i)
+   if(q.begin&&q.begin+q.rounds>9)q.rounds=9-q.begin
    if(id===27)q.han=$('han'+i).checked
    if(id===29){
     q.owner=nameAt('owner'+i)
@@ -61,7 +63,7 @@ function saveField(id){
   }
   attachField(t,q)
  }
- ts=next;refresh()
+ ts=next;refresh();if(backToHero)choose(I,J)
 }
 function inventory(){
  bag=copy(stock);bankTab=0
@@ -101,7 +103,7 @@ function withChapter(t,base=ts[0]){
  return attachField(copy(t),q)
 }
 function studyPool(){return [ts[0],...saved,...META_TEAMS.map((_,i)=>standardTeam(i)),...formations.map((_,i)=>preset(i))]}
-const fitKey=t=>JSON.stringify([t.u,t.m.map(h=>[h.n,...h.sk])])
+const fitKey=t=>JSON.stringify([t.u,t.m.map(h=>[h.n,...h.sk,h.custom])])
 function fitOwned(t){
  if(!stock.on)return t
  for(let h of t.m){
@@ -111,6 +113,7 @@ function fitOwned(t){
   if(orig>0)h.p=h.p.map(v=>{let q=Math.floor(v*points(h)/orig);rest-=q;return q})
   h.p[h.p.indexOf(Math.max(...h.p))]+=Math.max(rest,0)
   for(let k=0;k<2;k++)if(h.sk[k]){
+   if(h.custom[k]?.[7]?.dragon)continue
    if(h.custom[k]||!stock.s[h.sk[k]])return null
    h.sl[k+1]=stock.s[h.sk[k]]
   }
@@ -120,7 +123,7 @@ function fitOwned(t){
 function searchDialog(mode=0){
  modal('针对敌方配将',`<div class="enemystrip"><small>当前敌方 · ${units[ts[1].u]} · ${esc(fieldName(ts[1]))}</small><h3>${lineup(ts[1])}</h3></div>
  <div class="segments pickMode">${html(['反向配将','保留核心','多队共存'],(n,i)=>btn(n,'searchDialog('+i+')',mode===i?'on':''))}</div>
- ${mode===1?'<p>锁定的武将和携带战法保持原样，其余位置尝试单人替换或换一个战法。</p>'+html(ts[0].m,(h,i)=>check('lock'+i,h.n+'　'+esc(h.sk.join(' / ')),!i)):mode===2?'<p>从候选中选择对当前敌方得分之和最高的组合。队伍之间不重复使用同名武将和战法。</p>'+label('共存队数','<select id="slots"><option>2</option><option>3</option><option>4</option><option>5</option></select>')+check('pin','必须包含当前我方'): '<p>将收藏、热门模板和按敌方特点生成的候选逐队推演，按对阵分排序。包含我方作为参照。</p>'}
+ ${mode===1?'<p>锁定的武将和携带战法保持原样，锁两人时，会联合搜索第三人和两格战法。</p>'+html(ts[0].m,(h,i)=>check('lock'+i,h.n+'　'+esc(h.sk.join(' / ')),i<2)):mode===2?'<p>从候选中选择对当前敌方得分之和最高的组合。队伍之间不重复使用同名武将和战法。</p>'+label('共存队数','<select id="slots"><option>2</option><option>3</option><option>4</option><option>5</option></select>')+check('pin','必须包含当前我方'): '<p>将收藏、热门模板和按敌方特点生成的候选逐队推演，按对阵分排序。包含我方作为参照。</p>'}
  <div class="fields">${studyCount()}${label('候选上限','<select id="limitN"><option>12</option><option selected>24</option><option>48</option><option>72</option></select>')}</div>
  <p>使用我方剧本、士气、科技与建筑，手填特性按姓名匹配。筛选范围有限，不穷举全库。万场模式可能耗时较长。</p>
  <div class="row">${btn(stock.on?'个人库 · '+sizeOf(stock.h)+' 将 / '+sizeOf(stock.s)+' 法':'全部武将和战法','inventory()','text')}<small>${stock.on?'限制已开启':'点此限制库存'}</small></div>`,ok('startSearch('+mode+')','开始筛选'))
@@ -134,6 +137,7 @@ function choosePlans(mode,locks=[],limit=24){
  const generic=stock.on?skillList.filter(n=>stock.s[n]):[]
  function include(t,priority=0,manual=false){
   if(t.m.some(h=>!inEra(a,h))||new Set(t.m.map(h=>h.n)).size<3||teamIssues(t).length||!fitOwned(t))return
+  if(mode===1)for(let j of locks){if(stock.on&&(stock.h[a.m[j].n]<a.m[j].red||a.m[j].sk.some((n,k)=>n&&!a.m[j].custom[k]&&stock.s[n]<a.m[j].sl[k+1])))return;t.m[j]=copy(a.m[j])}
   if(!manual&&t.m.some(h=>h.sk.includes('')))return
   let key=fitKey(t)
   if(seen.has(key))return
@@ -161,8 +165,22 @@ function choosePlans(mode,locks=[],limit=24){
  if(mode===1){
   for(let i=0;i<3;i++)if(!locks.includes(i)){
    let h=a.m[i]
+   if(locks.length===2){
+    const candidates=available.filter(n=>!a.m.some(x=>x.n===n)).sort((x,y)=>strength(y,a.u)-strength(x,a.u)).slice(0,32)
+    for(let [rank,n] of candidates.entries()){
+     const base=replaceHero(copy(a),i,n),chosen=base.m[i]
+     const pool=[...new Set([...choicesFor(chosen,i),...choicesFor(chosen,0)])].filter(s=>!locks.some(j=>a.m[j].sk.includes(s)))
+     const atk=choicesFor(chosen,0).filter(s=>pool.includes(s))
+     for(let [j,[s,z]] of [[pool[0],pool[1]],[pool[0],atk[0]],[atk[0],atk[1]],[pool[2],pool[3]]].entries()){
+      if(!s||!z||s===z)continue
+      let t=copy(base);t.m[i].sk=[s,z];t.m[i].sl=[chosen.sl[0],10,10];t.m[i].custom=[null,null]
+      t.name=n+' · '+s+' / '+z
+      include(t,5-j*.7-rank*.08)
+     }
+    }
+   }
    for(let n of available.filter(n=>!a.m.some(h=>h.n===n)).sort((x,y)=>strength(y,a.u)-strength(x,a.u)).slice(0,20)){
-    let t=copy(a);t.m[i]=hero(n,...h.sk,h.lv);let fresh=t.m[i];fresh.p[fresh.p.indexOf(50)]=points(fresh);Object.assign(t.m[i],{hp:h.hp,sl:h.sl.slice(),custom:copy(h.custom)});t.name=h.n+' 换 '+n;include(fixTeam(t),0,true)
+    let t=replaceHero(copy(a),i,n);t.name=h.n+' 换 '+n;include(fixTeam(t),0,true)
    }
    for(let s of choicesFor(h,i).slice(0,12))for(let k=0;k<2;k++){
     let t=copy(a);t.name=h.n+' · '+(h.sk[k]||'空位')+' 换 '+s;t.m[i].sk[k]=s;t.m[i].custom[k]=null;include(t,0,true)
@@ -310,7 +328,7 @@ function explain(r,pair){
  <small>模拟胜率 95% 抽样区间 ${pct(Math.max(0,center-half))} 至 ${pct(Math.min(1,center+half))}，仅描述模拟波动。建议需再试算验证。</small>
  ${adj.n?`<p class="pos">本机实战 ${adj.n} 场 · 校准分 ${adj.score.toFixed(1)} · 胜 ${pct(adj.p[0])}　平 ${pct(adj.p[1])}　负 ${pct(adj.p[2])}</p>`:''}</div>`
 }
-function diagnosis(r){return `<section class="labPanel panel"><div class="row"><h3>对局诊断</h3><div class="grow"></div>${btn('保留核心','searchDialog(1)','text')}${btn('录入实战','calibrate()','text')}</div>${explain(r,ts)}</section>`}
+function diagnosis(r){return `<section class="labPanel panel"><div class="row"><h3>对局诊断</h3><div class="grow"></div>${btn('保留核心','searchDialog(1)','text')}${btn('录入实战','calibrate()','text')}</div>${explain(r,ts)}${turnNotes(r)}</section>`}
 function calibrate(){
  let w=observed(ts),current=report?.mode==='对战'?adjusted(report,ts):null
  modal('实战校准',`<div class="enemystrip"><small>${esc(fieldName(ts[0]))} · 当前配置已匹配 ${sum(w)} 场</small><h3>${lineup(ts[0])}</h3>对阵　${lineup(ts[1])}</div>

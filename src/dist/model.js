@@ -47,7 +47,7 @@ function preset(i){
  if(i===0||i===2){m[2].apt='S';m[i===0?1:0].apt='S↑'}
  return fixTeam(t)
 }
-function bond(t){let a=t.m.map(h=>h.n);return [['桃园结义','刘备','关羽','张飞'],['东吴大都督','周瑜','陆逊','吕蒙','鲁肃','SP周瑜','SP吕蒙'],['五虎上将','赵云','关羽','张飞','马超','黄忠'],['西蜀之智','诸葛亮','庞统','徐庶','法正'],['乱世妖星','左慈','张角','于吉'],['五子良将','张辽','乐进','徐晃','张郃','于禁']].find(g=>a.every(n=>g.includes(n)))?.[0]}
+function bond(t){let a=t.m.map(h=>h.n);return [['桃园结义','刘备','关羽','张飞'],['东吴大都督','周瑜','陆逊','吕蒙','鲁肃','SP周瑜','SP吕蒙'],['五虎上将','赵云','关羽','张飞','马超','黄忠'],['西蜀之智','诸葛亮','庞统','徐庶','法正'],['乱世妖星','左慈','张角','于吉'],['五子良将','张辽','乐进','徐晃','张郃','于禁']].find(g=>a.every(n=>g.includes(n))||hasStars(t)&&a.filter(n=>g.includes(n)).length===2&&a.some(n=>g.includes(n)&&['凌统','张角','诸葛亮'].includes(n)))?.[0]}
 function apt(t,h){return aptitude(t,h)}
 function stats(t,h){
  let a=ROSTER[h.n],b=HERO_META[h.n].base||a.slice(2,6).map(x=>x*.53),faction=t.faction&&fieldUnity(t),z=t.bond&&bond(t)

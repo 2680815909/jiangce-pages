@@ -25,7 +25,7 @@ def inline(m):
   worker=body('worker.js').split('\n',1)[1]
   code="const bundledRunner=Array.from(document.querySelectorAll('script[data-sim]'),s=>s.textContent).join('\\n;\\n')+'\\n;'+document.getElementById('workerBody').textContent;\n"+code
   return '<script type="text/plain" id="workerBody">'+worker+'</script><script>'+code+'</script>'
- return '<script'+(' data-sim' if f not in ('controls.js','app.js','transfer.js','snapshot.js','ratings.js','research.js') else '')+'>'+code+'</script>'
+ return '<script'+(' data-sim' if f not in ('controls.js','app.js','transfer.js','snapshot.js','ratings.js','study.js','research.js') else '')+'>'+code+'</script>'
 html=re.sub(r'<script src="(.+?)"></script>',inline,html)
 offline=html.replace('<!--FALLBACK-->','')
 hosted=html.replace('<!--FALLBACK-->','<a href="jiangce.zip" download="jiangce.zip">下载离线包</a>').replace('<script data-sim>','<script>const hostedEdition=true</script><script data-sim>',1)

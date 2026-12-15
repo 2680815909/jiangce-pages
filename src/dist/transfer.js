@@ -31,7 +31,7 @@ function validateProfile(raw){
    must(list(h.p,4,n=>int(n,0,100))&&list(h.eq,4,n=>int(n,0,150))&&list(h.sl,3,n=>int(n,1,10)))
    must(list(h.ranks,5,n=>!n&&n===''||grades.includes(n))&&list(h.book,4,s=>text(s,30))&&bookOK(h.n,h.book,t.phase))
    must(list(h.sk,2,n=>text(n,40))&&list(h.custom,2,(z,i)=>z===null?(!h.sk[i]||own(TACTICS,h.sk[i])):(
-    Array.isArray(z)&&z.length===7&&['主动','突击','指挥','被动','阵法','兵种'].includes(z[0])&&Number.isFinite(z[1])&&z[1]>=0&&z[1]<=1&&
+    Array.isArray(z)&&(z.length===7||z.length===8&&!lyError(z))&&['主动','突击','指挥','被动','阵法','兵种'].includes(z[0])&&Number.isFinite(z[1])&&z[1]>=0&&z[1]<=1&&
     ['武','谋','辅','疗'].includes(z[2])&&Number.isFinite(z[3])&&z[3]>=0&&z[3]<=5&&int(z[4],1,3)&&typeof z[5]==='string'&&/^[\u4e00-\u9fff]{0,8}$/.test(z[5])&&int(z[6],0,1))))
   }
   if(t.field){
@@ -40,7 +40,8 @@ function validateProfile(raw){
    must(!q.s||Array.isArray(q.s)&&q.s.every(n=>own(ROSTER,n)))
    must(!q.camps||obj(q.camps)&&Object.entries(q.camps).every(([n,c])=>own(ROSTER,n)&&camps.includes(c)))
    must(!q.perks||Array.isArray(q.perks)&&q.perks.every(s=>own(traits,s)))
-   must(['atk','def','rate'].every(k=>q[k]==null||int(q[k],-50,50))&&(q.rounds==null||int(q.rounds,1,8)))
+   must((q.pace==null||int(q.pace,-150,150))&&(q.begin==null||int(q.begin,1,8)))
+   must(['atk','def','rate','rush','care'].every(k=>q[k]==null||int(q[k],-50,50))&&(q.rounds==null||int(q.rounds,1,8)))
   }
   if(t.oldBooks){
    const {phase,saved:b}=t.oldBooks

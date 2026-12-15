@@ -41,14 +41,14 @@ function team(t,i){
  <div class="row sub">${sel(units,units[t.u],`ts[${i}].u=+this.value;refresh()`)}<span>士气 <b>${t.morale}</b></span><span>兵力 <b>${num(troops(t))}</b></span>${btn('队伍设置',`teamEdit(${i})`,'text')}</div>
  ${chapterId(t)&&t.m.some(h=>!inEra(t,h))?'<div class="warning">含后续赛季武将，仅作跨赛季对照。</div>':''}
  ${teamIssues(t).length?'<div class="warning">'+teamIssues(t).map(esc).join('、')+'</div>':''}${t.migrated?'<div class="warning">旧版示例已替换，请核对战法和空位。'+btn('知道了','delete ts['+i+'].migrated;refresh()','text')+'</div>':''}
- <div class="tri">${html(t.m,(h,j)=>card(t,h,i,j))}</div></section>`
+ <div class="tri">${html(t.m,(h,j)=>card(t,h,i,j))}</div>${lyBlock(t,i)}</section>`
 }
 function render(){
  $('nav').innerHTML=html(['对战模拟','阵容库','推演记录'],(s,i)=>btn(ic(['battle','lib','history'][i])+s,`stage(${i})`,page===i?'selected':''))
  $('help').innerHTML=ic('help')+'<span>使用说明</span>'
  let head=`<div class="title row"><h1>${mainTitle[page]}</h1><div class="grow"></div>${!page&&typeof hostedEdition!=='undefined'?'<a class="soft portable" href="jiangce.zip" download="jiangce.zip">下载离线包</a>':''}${!page?btn(ic('book',16)+'数据复核','audit()','soft')+btn(ic('reset',16)+'重置阵容','resetTeams()','soft'):''}</div>`
  app.innerHTML=head+(page===1?library():page===2?historyView():`${researchBar()}${mobileTeams()}<div class="versus">${team(ts[0],0)}${btn(ic('swap',21),'swap()','swap','交换双方阵容')}${team(ts[1],1)}</div>
- <section class="bar row"><div class="range row"><b>模拟场次</b><div class="segments">${html([1,100,1000,10000],(x,i)=>btn(['单场','百场','千场','万场'][i],`N=${x};render()`,N===x?'on':''))}</div></div>
+ ${pacePanel()}<section class="bar row"><div class="range row"><b>模拟场次</b><div class="segments">${html([1,100,1000,10000],(x,i)=>btn(['单场','百场','千场','万场'][i],`N=${x};render()`,N===x?'on':''))}</div></div>
  <button class="quick" onclick="document.getElementById('rating').scrollIntoView({behavior:'smooth'})"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 21 7v10l-9 5-9-5V7z M12 7l5 3-1 6-7 1-2-6z"/></svg><span id="quickScore">阵容评分</span></button><div class="grow"></div><div class="actions row">${btn(ic('spark')+'战法优选','suggest()','border') }${btn(ic('chart')+'多队评测','compare()','border') }${btn(ic('battle',21)+'开始推演','run()','primary start')}</div></section>
  <div id="results">${report?resultView():''}</div>${ratingPanel()}<div class="hint row">${ic('help',15)}<span>非官方估算 · 点头像换将，点战法演练</span>${btn('模型说明','help()','text')}${typeof hostedEdition==='undefined'?'<small>离线版 · 免登录</small>':'<a href="offline.html" download="Jiangce.html">下载单文件</a>'}</div>`)
  if(!page)syncRating()
@@ -58,7 +58,7 @@ function swap(){ts.reverse();refresh()}
 function saveTeam(i){modal('收藏阵容',label('阵容名称',`<input id="sn" maxlength="14" value="${esc(ts[i].name)}">`)+'<p>保存在当前浏览器，可从阵容库载入。</p>',ok(`saveNow(${i})`,'收藏'))}
 function saveNow(i){let s=$('sn').value.trim();if(!s)return toast('请输入阵容名称');ts[i].name=s;saved.unshift(copy(ts[i]));storeData('saved',saved);refresh();toast('已收藏到阵容库')}
 const teams=()=>[...saved,...formations.map((_,i)=>preset(i))]
-function useTeam(n,i){smallSide=i;ts[i]=chapterId(ts[i])&&n>=saved.length?withChapter(teams()[n],ts[i]):copy(teams()[n]);if(chapterId(ts[i])!==chapterId(ts[1-i]))attachField(ts[1-i],{id:chapterId(ts[i]),alias:ts[i].field?.alias});page=0;refresh();scrollTo(0,0);toast('已设为'+side[i])}
+function useTeam(n,i){smallSide=i;ts[i]=n<saved.length&&chapterId(teams()[n])===chapterId(ts[i])&&fieldName(teams()[n])===fieldName(ts[i])?copy(teams()[n]):withChapter(teams()[n],ts[i]);page=0;refresh();scrollTo(0,0);toast('已设为'+side[i])}
 function tile(t,n,i){
  return `<div class="tile"><div class="row"><b>${esc(t.name)}</b><small>${units[t.u]} · ${num(troops(t))}</small><div class="grow"></div>${n<saved.length&&i==null?icon('trash',`removeTeam(${n})`,'删除收藏'):''}</div><div class="row lineup">${html(t.m,h=>`<span>${pic(h.n)}${h.n}</span>`)}</div><div class="row">${i==null?html(side,(s,j)=>btn('设为'+s,`useTeam(${n},${j})`,'border')):btn('选用阵容',`useTeam(${n},${i})`,'border')}</div></div>`
 }
@@ -118,7 +118,7 @@ function commitHero(main){
 function choose(i,j,k=-1){
  I=i;J=j;K=k;filter='全部';H=ts[i].m[j];let heroMode=k<0
  let cats=heroMode?camps:['主动','突击','指挥','被动','阵法','兵种','传承','事件','剧本']
- modal(heroMode?'选择武将 · '+side[i]:'选择战法 · '+H.n,`<input type="search" placeholder="${heroMode?'搜索武将或自带战法':'搜索战法、效果或传承武将'}" oninput="choices()" id="query"><div class="filters">${html(['全部',...cats],x=>btn(x,`filter='${x}';choices()`))}</div><div id="choiceList"></div>`,heroMode?btn('配置当前武将','edit(I,J)','border'):btn('卸下战法',"setSk('',null)",'border')+ok('custom()','自定义战法'),true)
+ modal(heroMode?'选择武将 · '+side[i]:'选择战法 · '+H.n,`${heroMode?heroField():chapterId(ts[i])===30?btn('龙舆争衡 · 三词条推演','lyEditor(I,J,K)','border'):''}<input type="search" placeholder="${heroMode?'搜索武将或自带战法':'搜索战法、效果或传承武将'}" oninput="choices()" id="query"><div class="filters">${html(['全部',...cats],x=>btn(x,`filter='${x}';choices()`))}</div><div id="choiceList"></div>`,heroMode?btn('配置当前武将','edit(I,J)','border'):btn('卸下战法',"setSk('',null)",'border')+ok('custom()','自定义战法'),true)
  choices()
 }
 function choices(){
@@ -127,17 +127,18 @@ function choices(){
  items=Object.keys(heroMode?ROSTER:TACTICS).filter(n=>{let t=heroMode?ROSTER[n]:TACTICS[n];return (filter==='全部'||filter===t[0]||!heroMode&&filter===TACTIC_SOURCE[n])&&(n+(heroMode?t[1]:t[5]+((REFERENCE[n]||LEARN_MORE[n])?.inherit||[]).join(''))).toUpperCase().includes(q)})
  if(heroMode)items.sort((a,b)=>HERO_META[b].star-HERO_META[a].star)
  let m=ts[I].m,used=heroMode?m.map(h=>h.n):m.flatMap(h=>h.sk)
- $('choiceList').innerHTML=`<p>共 ${items.length} 项 · ${heroMode?'显示当前兵种适性':'点战法查看演练等级、来源与试算'}</p><div class="options">${html(items,(n,i)=>`<button onclick="selectItem(${i})" ${used.includes(n)?'disabled':''}>${heroMode?pic(n):'<b class="rank">'+TACTIC_RANK[n]+'</b>'}<div><b>${n}</b><small>${used.includes(n)?'已上阵':!heroMode&&ruleError(ts[I],n,H,K)?ruleError(ts[I],n,H,K):heroMode?ROSTER[n][0]+' · '+units[ts[I].u]+ROSTER[n][6][ts[I].u]:TACTICS[n][0]+' · '+Math.round(TACTICS[n][1]*100)+'%'}</small></div></button>`)}</div>`
+ $('choiceList').innerHTML=`<p>共 ${items.length} 项 · ${heroMode?'显示当前兵种适性':'点战法查看演练等级、来源与试算'}</p><div class="options">${html(items,(n,i)=>`<button onclick="selectItem(${i})" ${used.includes(n)?'disabled':''}>${heroMode?pic(n):'<b class="rank">'+TACTIC_RANK[n]+'</b>'}<div><b>${n}</b><small>${used.includes(n)?'已上阵':!heroMode&&ruleError(ts[I],n,H,K)?ruleError(ts[I],n,H,K):heroMode?applicant(n):TACTICS[n][0]+' · '+Math.round(TACTICS[n][1]*100)+'%'}</small></div></button>`)}</div>`
 }
 function selectItem(i){
  let n=items[i]
- if(K<0){let h=hero(n,...H.sk);h.sl=[10,...H.sl.slice(1)];h.hp=H.hp;h.custom=H.custom;h.lv=H.lv;h.red=H.red;h.p[h.p.indexOf(50)]=points(h);ts[I].m[J]=h;fixTeam(ts[I]);ts[I].name='自选'+units[ts[I].u][0]+'阵';return refresh()}
+ if(K<0){ts[I]=replaceHero(copy(ts[I]),J,n);return refresh()}
  previewTactic(i)
 }
 function setSk(n,z){H.sk[K]=n;H.custom[K]=z;refresh()}
 function custom(){
+ if(H.custom[K]?.[7]?.dragon&&chapterId(ts[I])===30)return lyEditor(I,J,K)
  let z=H.custom[K]||['主动',.5,'谋',1.2,2,'',0]
- modal('自定义推演战法',`<div class="fields">${label('战法名',`<input value="${esc(H.custom[K]?H.sk[K]:'自订战法')}" id="cn" maxlength="10">`)}
+ modal('通用自定义战法',`<div class="fields">${label('战法名',`<input value="${esc(H.custom[K]?H.sk[K]:'自订战法')}" id="cn" maxlength="10">`)}
  ${label('类型','<select id="ct">'+opts(['主动','突击','指挥','被动','阵法','兵种'],z[0])+'</select>')}
  ${label('发动率 %',input('cp',z[1]*100,1,100))}
  ${label('目标数',input('cl',z[4],1,3))}
@@ -189,6 +190,7 @@ function findBest(){
  run('战法优选',studyN(),options)
 }
 function run(mode='对战',count=N,options=[],seed=globalThis.crypto?.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]:Math.floor(Math.random()*4294967296),record=true,plan={}){
+ if((options.length?options:[ts]).some(([a,b])=>chapterId(a)!==chapterId(b)))return modal('请统一双方剧本','<p>选择一个剧本后再比较双方。</p>',ok('fieldDialog()','选择剧本'))
  const invalid=(options.length?options:[ts]).flatMap(pair=>pair.flatMap(t=>teamIssues(t)))
  if(invalid.length)return modal('请先调整战法','<p>'+[...new Set(invalid)].map(esc).join('<br>')+'</p>',ok('closeBox()','知道了'))
  const total=count*(options.length||1)
@@ -199,13 +201,13 @@ function run(mode='对战',count=N,options=[],seed=globalThis.crypto?.getRandomV
  w.onmessage=({data:d})=>{
   if(worker!==w)return
   if(!d.result){$('done').textContent=num(d.p*total)+' / '+num(total);$('prog').value=d.p;return}
-  w.terminate();worker=null;closeBox();report={mode,plan,...d.result};tab=0
-  if(record){hist.unshift({version:5,plan,ts:copy(ts),seed,mode,N:count,options,time:Date.now(),total,w:report.w});hist=hist.slice(0,15);while(hist.length>1&&JSON.stringify(hist).length>1200000)hist.pop();storeData('hist',hist)}
+  w.terminate();worker=null;closeBox();report={mode,plan,...d.result};tab=0;frameIndex=0
+  if(record){hist.unshift({version:6,plan,ts:copy(ts),seed,mode,N:count,options,time:Date.now(),total,w:report.w});hist=hist.slice(0,15);while(hist.length>1&&JSON.stringify(hist).length>1200000)hist.pop();storeData('hist',hist)}
   render();$('results').scrollIntoView({behavior:'smooth',block:'start'})
  }
  w.postMessage({ts,N:count,seed,mode,options})
 }
-function historyView(){return hist.length?`<section class="panel">${html(hist,(h,i)=>`<div class="history row"><div><b>${esc(h.ts[0].name)}${h.version===5?'':'（旧版记录，按新规则复算）'} · ${h.mode==='对战'?esc(h.ts[1].name):h.mode}</b><small>${new Date(h.time).toLocaleString('zh-CN')} · ${h.total} 场 ${h.w?' · 胜率 '+pct(h.w[0]/h.N):''}</small></div><div class="grow"></div>${btn('载入',`replay(${i},false)`,'border') }${btn('复现',`replay(${i},true)`,'primary')}</div>`)}</section>`:'<section class="panel blank"><h2>还没有推演记录</h2><p>本机最多保留最近 15 次推演，可载入配置或用相同随机种子复现。</p>'+ok('stage(0)','去推演')+'</section>'}
+function historyView(){return hist.length?`<section class="panel">${html(hist,(h,i)=>`<div class="history row"><div><b>${esc(h.ts[0].name)}${h.version===6?'':'（旧版记录，按新规则复算）'} · ${h.mode==='对战'?esc(h.ts[1].name):h.mode}</b><small>${new Date(h.time).toLocaleString('zh-CN')} · ${h.total} 场 ${h.w?' · 胜率 '+pct(h.w[0]/h.N):''}</small></div><div class="grow"></div>${btn('载入',`replay(${i},false)`,'border') }${btn('复现',`replay(${i},true)`,'primary')}</div>`)}</section>`:'<section class="panel blank"><h2>还没有推演记录</h2><p>本机最多保留最近 15 次推演，可载入配置或用相同随机种子复现。</p>'+ok('stage(0)','去推演')+'</section>'}
 function replay(i,r){let h=hist[i];ts=copy(h.ts);if(h.mode==="对战"&&[1,100,1000,10000].includes(h.N))N=h.N;page=0;refresh();if(r)run(h.mode,h.N,h.options,h.seed,false,h.plan)}
 function switchTab(i){tab=i;$('results').innerHTML=resultView()}
 function summary(r){
@@ -225,17 +227,17 @@ function resultView(){
  if(r.mode==='克制矩阵')return matrixView(r)
  if(['保留核心','反向配将','多队共存'].includes(r.mode))return recommendation(r)
  if(r.rows)return `<div class="panel"><h2>${r.mode} · ${r.rows.length} 组</h2>${r.mode==='多队评测'?'<h3>所选对手平均 '+mean(r.rows,x=>x.score).toFixed(1)+' 分</h3>':''}<p>每组 ${r.N} 场。对阵分 = 70 ×（胜率 + 0.5 × 平率）+ 15 ×（我方余兵率 + 敌方兵损率）。点击战报可复现对应对局。</p>
- ${html(r.rows,(o,i)=>`<div class="compareRow"><div class="row"><b>${esc(o.pair[+(r.mode==='多队评测')].name)}</b><div class="grow"></div><strong>${o.score.toFixed(1)} 分</strong></div>
- ${summary(o)}<div class="row"><small>我损 ${num(o.loss[0])} · 敌损 ${num(o.loss[1])}</small><div class="grow"></div>${btn('战报',`openRow(${i})`,'text') }${btn('应用',`applyRow(${i})`,'border')}</div></div>`)}</div>`
+ ${html(r.rows,(o,i)=>`<div class="compareRow"><div class="row"><b>${esc(o.pair[r.plan?.side||+(r.mode==='多队评测')].name)}</b><div class="grow"></div><strong>${o.score.toFixed(1)} 分</strong></div>
+ ${compareNote(o,r)}${summary(o)}<div class="row"><small>我损 ${num(o.loss[0])} · 敌损 ${num(o.loss[1])}</small><div class="grow"></div>${btn('战报',`openRow(${i})`,'text') }${btn('应用',`applyRow(${i})`,'border')}</div></div>`)}</div>`
  return `<section class="panel"><div class="row"><h2>${r.N===1?['我方胜利','双方战平','我方战败'][r.first]:num(r.N)+' 场推演'}</h2><div class="grow"></div><small>平均 ${+r.rounds.toFixed(2)} 回合</small></div>${summary(r)}${duel(r)}</section>${diagnosis(r)}<section class="panel"><div class="segments">${btn('兵损统计','switchTab(0)',!tab?'on':'') }${btn(r.N>1?'首场逐回合战报':'逐回合战报','switchTab(1)',tab?'on':'')}</div><p>${tab?'首场结果 · '+['胜','平','负'][r.first]+'，随机种子 '+r.seed:'各项取每场平均值，兵损 = 初始兵力 − 剩余兵力，含伤兵。'}</p></section>
- ${tab?`<section class="panel logs">${html(r.log,([rd,i,n,s],k)=>(rd!==r.log[k-1]?.[0]?'<h3>'+(rd?'第 '+rd+' 回合':'准备阶段')+'</h3>':'')+`<div class="team${i}"><b>${side[i]} · ${n}</b> ${esc(s)}</div>`)}</section>`:'<div class="split">'+details(r,0)+details(r,1)+'</div>'}`
+ ${tab?`${turnView(r)}<section class="panel logs">${r.log.filter(([rd])=>!r.frames?.length||rd===frameIndex+1||!rd&&!frameIndex).map(([rd,i,n,s],k,list)=>(rd!==list[k-1]?.[0]?'<h3>'+(rd?'第 '+rd+' 回合':'准备阶段')+'</h3>':'')+`<div class="team${i}"><b>${side[i]} · ${n}</b> ${esc(s)}</div>`).join('')}</section>`:'<div class="split">'+details(r,0)+details(r,1)+'</div>'}`
 }
 function help(){
- modal('使用与模型说明',`<div class="row bankActions">${btn("迁移本机数据","transferMenu()","border")}<!--PAGES_ZIP--></div><h3>剧本与克制研究</h3><p>点击通用对战选择剧本。反向配将根据当前敌方评测候选，保留核心可指定不替换的位置。矩阵按行读取。个人库、共存与实战数据均在本机管理。</p><h3>免登录使用</h3><p>所有推演都在本机运行。收藏和记录仅保存在当前浏览器。外部资料链接需要网络，断网不影响推演。</p>${typeof hostedEdition!=='undefined'?'<p>朋友打不开网址时，请先<a href="jiangce.zip" download="jiangce.zip">下载离线包</a>，将 ZIP 文件转发给对方。解压后用浏览器打开 index.html 即可。文件不包含你的阵容、头像或记录。</p>':''}<h3>配队与对战</h3><p>点队名快速换阵，点头像更换武将。点适性等级单独设置骑盾弓枪械，点兵书切换主副兵书。点兵力或固有战法可调整红度、等级、加点、头像、装备、主将与战法等级。点击其余战法可搜索和自定义。</p><p>单场至万场均独立随机推演。多队评测可自行勾选对手和场次。战法优选逐项替换并试算。阵容与记录仅存在本机浏览器。</p>
- <h3>非官方实验模型 · 复核版</h3><p>参考国服公开资料整理 ${Object.keys(ROSTER).length} 名武将及其自带战法、${Object.keys(TACTICS).length} 项可选战法（含剧本变体，自定义战法独立试算）。未核实全赛季覆盖。内政战法无战斗收益。允许跨赛季自由试配，检查专属兵种、重复战法、阵法与兵种数量及三势阵、潜龙阵的基础条件，未覆盖全部剧本限制。演练只比较游戏内战斗表现，不消耗卡牌。</p>
+ modal('使用与模型说明',`<div class="row bankActions">${btn("迁移本机数据","transferMenu()","border")}<!--PAGES_ZIP--></div>${studyHelp()}<h3>剧本与克制研究</h3><p>点击选剧本或当前剧本名切换剧本。反向配将根据当前敌方评测候选，保留核心可指定不替换的位置。矩阵按行读取。个人库、共存与实战数据均在本机管理。</p><h3>免登录使用</h3><p>所有推演都在本机运行。收藏和记录仅保存在当前浏览器。图鉴头像和资料链接需要网络，断网不影响推演。</p>${typeof hostedEdition!=='undefined'?'<p>朋友打不开网址时，请先<a href="jiangce.zip" download="jiangce.zip">下载离线包</a>，将 ZIP 文件转发给对方。解压后用浏览器打开 index.html 即可。文件不包含你的阵容、头像或记录。</p>':''}<h3>配队与对战</h3><p>点队名快速换阵，点头像更换武将。点适性等级单独设置骑盾弓枪械，点兵书切换主副兵书。点兵力或固有战法可调整红度、等级、加点、头像、装备、主将与战法等级。点击其余战法可搜索和自定义。</p><p>单场至万场均独立随机推演。多队评测可自行勾选对手和场次。战法优选逐项替换并试算。阵容与记录仅存在本机浏览器。</p>
+ <h3>非官方实验模型 · 复核版</h3><p>参考国服公开资料整理 ${Object.keys(ROSTER).length} 名武将及其自带战法、${Object.keys(TACTICS).length} 项可选战法（含剧本变体，自定义战法独立试算）。未核实全赛季覆盖。内政战法无战斗收益。可跨赛季手动试配，检查专属兵种、重复战法、阵法与兵种数量及三势阵、潜龙阵的基础条件，未覆盖全部剧本限制。演练只比较游戏内战斗表现，不消耗卡牌。</p>
  <p>准备阶段按被动、阵法、兵种、指挥结算。按先攻和速度行动，依次判定主动、普攻、突击。主将兵力归零即结束，第八回合结束双方主将存活则平局。</p>
  <h3>估算边界</h3><p>基础伤害由兵力平方根、武力或智力、攻防差与战法系数等估算，带 ±8% 波动。兵种克制按 ±15%，每缺 1 点士气降低 0.7% 输出。模型将损失的 90% 暂记伤兵，每回合末伤兵衰减 10%，回复量受伤兵限制。</p>
- <p>可在首页数据复核查看逐项资料。兵书池含其他版本参考，未完全核准国服。战法均以模型参数结算，部分武将单独处理。多段伤害、叠层、事件触发、控制时长、兵书、特技、科技、缘分与军师均有简化，部分为等效加成。剧本自定义战法按所填参数近似。没有预置玩家私有战报。可在实战校准中录入自己的数据。原始对阵分、矩阵与综合分保留模拟口径，校准分单独展示。SP马超追击判定为速度差估算，未完整模拟看破。</p>
+ <p>可在首页数据复核查看逐项资料。兵书池含其他版本参考，未完全核准国服。限时加成与伤害按模型参数估算，破坏只扣除装备属性，装备特技未完全停用，部分武将单独处理。多段伤害、叠层、事件触发、控制时长、兵书、特技、科技、缘分与军师均有简化，部分为等效加成。剧本自定义战法按所填参数近似。没有预置玩家私有战报。可在实战校准中录入自己的数据。原始对阵分、矩阵与综合分保留模拟口径，校准分单独展示。SP马超追击判定为速度差估算，未完整模拟看破。</p>
  <p>武将自带、可选战法、兵种、兵书及对照阵容均随版本内置。新版预设统一满兵，移除了 5 个旧版示例，旧记录以当前参数复算。战法演练从携带者一方的视角对比两种搭配，点击应用可载入对应对局。</p>
   <h3>资料参考</h3><p><a href="https://sanzhan.slgsim.com/zh-hans/generals/" target="_blank" rel="noopener">国服武将图鉴</a>　<a href="https://sanzhan.slgsim.com/zh-hans/tactics/" target="_blank" rel="noopener">战法图鉴</a>　<a href="https://news.17173.com/z/sgzzlb/content/03102022/181039901.shtml" target="_blank" rel="noopener">战斗规则</a></p>`)
 }

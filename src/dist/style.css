@@ -286,3 +286,54 @@ dialog:not([open]){display:none}
 .heat td button{min-width:46px;font-size:.875rem}.pickMode button{font-size:.88rem;padding:7px 4px}
 }
 @media(max-width:365px){.studybar button svg{display:none}.studybar button{font-size:.82rem}}
+
+/* 行动顺序、同剧本对照和逐回合战报 */
+.tempo{margin:12px 0;padding:8px 16px 10px;background:var(--paper);border:1px solid var(--bd);border-radius:10px}
+.tempo summary,.lyBlock summary,.panel details summary,.lyRow small{font-size:.83rem;color:var(--muted);cursor:pointer}
+.tempo p,.lyBlock p{margin:7px 0;font-size:.87rem;line-height:1.6}
+.paceGrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:4px 0 10px;font-size:.86rem;font-variant-numeric:tabular-nums}
+.paceGrid>div{padding:7px 10px;background:var(--tint);border-radius:5px;color:var(--ac);line-height:1.55}
+.paceGrid small{display:block;color:inherit;font-size:.76rem}
+.lyBlock{margin:10px 0 0;border-top:1px solid var(--bd);padding:6px 1px 0;line-height:1.7}
+.lyBlock b,.compareNote{color:var(--gold)}
+.lyRow{padding:10px 14px 12px;margin:12px 0;background:#f6f4eb;border-radius:8px;border-left:3px solid #bb9154}
+.lyRow .fields,.lyNums{margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.lyNums{grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:6px;margin-top:8px;align-items:center}
+.lyRow label,.lyNums label,.lyRow .fields label{margin:0;min-width:0}
+.lyRow input,.lyRow select,.draftBar select{width:100%;min-width:0}
+.lyError{color:var(--red)}
+.lyError:not(:empty){padding:9px 0}
+.draftBar{display:flex;align-items:end;gap:8px;flex-wrap:wrap}
+.draftBar label{margin:0;flex:1}
+.shortList{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.shortList label.check{margin:0;background:#f7f5ed;padding:10px;min-height:46px;border-radius:6px}
+.keyTurn{margin:12px 0 0;padding:12px 14px;background:#f7f4e9;border-radius:6px;font-size:.92rem;line-height:1.7}
+.keyTurn>b{color:var(--gold)}
+.roundButtons{display:flex;flex-wrap:wrap;gap:6px;scroll-margin:90px}
+.roundButtons button{min-height:36px;padding:6px 11px}
+.turnRow{display:grid;grid-template-columns:16px 40px minmax(0,1fr) minmax(70px,18%);padding:12px 4px;gap:10px;align-items:center;border-top:1px solid var(--bd);font-size:.92rem}
+.turnRow b{color:var(--ac)}
+.turnRow small{display:block;margin-top:3px;line-height:1.6;overflow-wrap:anywhere}
+.turnRow>div:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.hpTrack{background:#eae8de;height:5px;border-radius:4px;overflow:hidden;margin-top:6px}
+.hpTrack i{background:var(--ac);height:100%;display:block}
+.face .atlas{object-fit:cover;object-position:center 24%}
+@media(max-width:880px){
+ .paceGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .paceGrid>div{padding:5px 7px}
+ .tempo{padding:7px 10px}
+ .tempo .text{padding:5px;font-size:.83rem}
+ .tempo>.row{gap:3px;flex-wrap:wrap}
+ .tempo .row b{font-size:.9rem}
+ .shortList{grid-template-columns:1fr}
+ .draftBar .text,.draftBar .border{padding-inline:7px;font-size:.85rem}
+ .lyRow{padding:8px 8px 10px}
+ .lyRow .fields{gap:6px}
+ .lyRow label span{font-size:.77rem}
+ .roundButtons{display:grid;grid-template-columns:repeat(4,1fr)}
+ .roundButtons button{padding:6px 2px;font-size:.8rem}
+ .turnRow{gap:6px;grid-template-columns:12px 34px minmax(0,1fr) 72px;font-size:.85rem}
+ .turnRow .portrait{width:34px;height:36px}
+}
+@media(max-width:490px){.paceGrid{font-size:.76rem;gap:4px}.paceGrid b{display:block}.paceGrid small{font-size:.68rem}.paceGrid>div{padding:4px 6px}}
+@media(max-width:490px){.studybar button.studySeason{font-size:.81rem;gap:3px;padding-inline:4px}.studySeason svg:first-child{display:none}}

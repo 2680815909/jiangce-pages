@@ -29,8 +29,8 @@ const chapters=[
  ['英雄命世','都尉以老师为模板用红度和天赋加点折算，商店六选二。'],
  ['汉焰长明','可设两名全 S 并开启两汉协力，四种拓印限选一。'],
  ['九州兵兴','每队限一项治军战法，历练属性按面板输入。'],
- ['争洛阳','每队可启用一位治军武将。支持部分治军特技，军议手动录入。'],
- ['龙舆争衡','队内有推演战法时请勾选将星。含四种适性、主动率与协力。'],
+ ['争洛阳','每队可启用一位治军武将，四选二。专属拓印需另行装备，军议按面板录入。'],
+ ['龙舆争衡','应用后在队伍下方配置推演战法，自动激活本队将星。'],
  ['其他剧本','填入实际面板增量，按指定对象和回合结算。']
 ]
 const seals={
@@ -49,12 +49,19 @@ const marshal={
  张飞:['勤学苦练','万军取将','义薄云天'],姜维:['勤学苦练','易帜更弦','承志扬旌'],SP吕蒙:['勤学苦练','东吴栋梁'],SP郭嘉:['勤学苦练','遗计平辽'],司马懿:['勤学苦练','避其锋芒','权谋共济'],左慈:['气定神闲','呼风唤雨'],王异:['勤学苦练','攻心为上','巾帼奇谋'],马岱:['勤学苦练','久经沙场','统军持重']
 }
 const traits={勤学苦练:'全兵种 S',万军取将:'替代燕人咆哮，禁普攻，倒戈 20%，每回合约 70% 对全体兵刃 104%',义薄云天:'缘分激活时第 3 回合全队抵御两次',易帜更弦:'转魏，武力智力取较高值',承志扬旌:'缘分激活时全队武力 +10%',东吴栋梁:'缘分激活时全队主动率 +3 百分点',遗计平辽:'缘分激活时全队受普攻伤害 −25%',避其锋芒:'缘分激活时全队统率 +10%',权谋共济:'前四回合向友军提供自身四维的 8%，第 5 回合改为从友军获取',气定神闲:'四维 +6%，另需统御 +2',呼风唤雨:'缘分激活时第 3 回合起敌全体沙暴 20%',攻心为上:'攻心 +10%',巾帼奇谋:'智力 +5%，另需统御 +1',久经沙场:'被克制时减伤 5%',统军持重:'统率 +3%'}
+for(let n of ['姜维','SP郭嘉','SP吕蒙','张飞','司马懿'])marshal[n].push('轻装上阵')
+marshal.左慈.push('经世济民','妙手回春')
+marshal.王异.push('仁心惠众')
+for(let [n,k] of [['马岱','鱼鳞阵'],['SP郭嘉','夺魂挟魄'],['SP吕蒙','草船借箭']]){
+ marshal[n].push(k);traits[k]='解锁拓·'+k+'，需在战法格另行装备'
+}
+Object.assign(traits,{轻装上阵:'统御 −1，仅提示',仁心惠众:'援护一名友军，优先主将，代受普攻',经世济民:'每回合 50% 概率造成谋略伤害，累计治疗增幅为估算',妙手回春:'解锁拓·刮骨疗毒，需在战法格另行装备'})
 const longStars=[['王异','王元姬','司马懿'],['张春华','关兴','SP关羽'],['程普','SP郭嘉','周泰'],['鲁肃','姜维','许攸']]
 const chapterId=t=>t.field?.id||0
 const fieldName=t=>t.field?.alias||chapters[chapterId(t)][0]
 const knows=(t,h,k)=>chapterId(t)===29&&t.field.owner===h.n&&t.field.perks?.includes(k)
 const teamPerk=(t,k)=>chapterId(t)===29&&t.m.some(h=>knows(t,h,k))
-const hasStars=t=>chapterId(t)===30&&t.field.star
+const hasStars=t=>chapterId(t)===30&&!!(t.field.star||lySlots(t).length)
 const starIndex=(t,h)=>hasStars(t)?longStars.findIndex(g=>g.includes(h.n)):-1
 function fieldApt(t,h,u,raw){
  const q=t.field
@@ -86,14 +93,16 @@ function fieldStats(t,h,v){
 }
 function fieldErrors(t){
  let id=chapterId(t),a=t.m.flatMap(h=>h.sk.filter((s,k)=>s&&!h.custom[k])),errors=[]
+ if(id&&id!==28&&id!==31&&a.some(n=>n.startsWith('治·')))errors.push('治军战法请切换至九州兵兴或通用对战')
  if(id===28&&a.filter(n=>n.startsWith('治·')).length>1)errors.push('九州兵兴每队限一项治军战法')
  for(const [max,list] of seals[id]||[])if(a.filter(n=>list.split(' ').includes(n)).length>max)errors.push(chapters[id][0]+'该组最多选 '+max+' 项')
  for(const h of t.m)for(const n of h.sk){
   let owner=specialOwners[id]?.[n]
   if(typeof owner==='string'&&owner!==h.n)errors.push(n+' 限 '+owner)
+  else if(id===29&&owner===h.n&&!knows(t,h,n==='拓·刮骨疗毒'?'妙手回春':n.slice(2)))errors.push(n+' 需先在剧本设置中选择对应治军特技')
  }
  if(new Set(a.map(n=>n.replace(/^[拓治转精]·/,''))).size<a.length)errors.push('同队不可重复装备同源战法')
- return errors
+ return errors.concat(lyIssues(t))
 }
 function inEra(t,h){const i=chapterId(t);return !i||i>3||['S1','S2','S3'].slice(0,i).includes(HERO_META[h.n].season)}
 function attachField(t,field){
@@ -109,3 +118,62 @@ function attachField(t,field){
 }
 function structuredField(q){return JSON.parse(JSON.stringify(q))}
 function battleNames(t,h){let v=skillnames(h);if(knows(t,h,'万军取将'))v[0]='万军取将';return v}
+
+// 龙舆争衡。可查的上限与未知上限分开，未查到的数值只限制编辑范围。
+const lyTypes=['指挥','主动','突击','阵法'],lyRate=[1,.5,.4,1]
+const lyDamage='兵刃 谋略 灼烧 溃逃 叛逃 中毒 水攻 沙暴'.split(' '),lyHeal='急救 休整 刮骨 包扎 支援'.split(' ')
+const lyControl=['震慑','计穷','缴械','虚弱','禁疗','嘲讽','弱化']
+const lyGold=['破阵',...lyControl.slice(0,5)]
+const lyEffects=[...lyGold,...lyDamage,...lyHeal,'先攻','必中','会心','奇谋','连击','主动','突击','增伤','减伤','武力','智力','统率','净化','嘲讽','弱化']
+const lyEnemy=e=>lyDamage.includes(e)||lyControl.includes(e)
+const lyTargets=e=>lyEnemy(e)?['敌军随机','敌军兵力最低','敌军统率最低','敌军两人','敌军全体']:['携带者','我方智力最高','我方武力最高','我方两人']
+function lyBounds(type,e){
+ const i=lyTypes.indexOf(type),pct=[47,100,78,42],high=[29,60,47,26]
+ const limits={震慑:[25,55,42,23],计穷:[37,80,62,33],禁疗:pct,先攻:pct,必中:pct,净化:pct,嘲讽:pct,破阵:high,弱化:[19,40,32,17],增伤:[16,34,27,15],武力:high}
+ const table=lyDamage.includes(e)?[56,120,93,50]:limits[({虚弱:'震慑',缴械:'计穷',智力:'武力',统率:'武力',减伤:'增伤'})[e]||e]
+ const proc=lyGold.includes(e)||['先攻','必中','净化','嘲讽'].includes(e)
+ const max=table?.[i]??(lyHeal.includes(e)?300:100)
+ const duration=['先攻','必中','武力','智力','统率','净化','弱化'].includes(e)?2:1
+ return {proc,known:!!table,max,unit:proc?'概率 %':['武力','智力','统率','弱化'].includes(e)?'点数':'倍率 %',duration}
+}
+function lyRow(type,e,repeat=false){
+ const b=lyBounds(type,e)
+ return {effect:e,target:repeat?'同上':lyTargets(e)[0],value:b.proc?1:b.known?b.max:lyHeal.includes(e)?60:12,chance:b.proc?b.max:100,turns:b.duration}
+}
+function lyMake(type,effects){
+ const rows=effects.map((e,i)=>lyRow(type,e,i&&lyEnemy(e)===lyEnemy(effects[i-1])))
+ return [type,lyRate[lyTypes.indexOf(type)],'辅',0,1,'',0,{dragon:true,rows}]
+}
+function lyError(z){
+ if(!lyTypes.includes(z?.[0])||z[1]!==lyRate[lyTypes.indexOf(z[0])]||z[2]!=='辅'||z[3]!==0||z[4]!==1||z[5]!==''||z[6]!==0||z[7]?.dragon!==true)return '推演战法类型或发动率错误'
+ const a=z[7].rows
+ if(!Array.isArray(a)||a.length!==3||a.some(q=>!lyEffects.includes(q?.effect)))return '请选择三个有效词条'
+ if(a.filter(q=>lyGold.includes(q.effect)).length>1)return '最多一条金词条，可用三条银词条'
+ for(let [i,q] of a.entries()){
+  let b=lyBounds(z[0],q.effect),prefix='词条 '+(i+1)+' · '
+  if(!lyTargets(q.effect).includes(q.target)&&!(q.target==='同上'&&i&&lyEnemy(q.effect)===lyEnemy(a[i-1].effect)))return prefix+'同上需要前一条的敌我方向一致'
+  for(let [k,lim] of [['value',b.proc?1:b.max],['chance',b.proc?b.max:100],['turns',b.known?b.duration:8]])if(!Number.isInteger(q[k])||q[k]<1||q[k]>lim)return prefix+({value:b.unit,chance:'概率 %',turns:'持续回合'})[k]+' 范围 1–'+lim
+ }
+ return ''
+}
+function lySlots(t){
+ return t.m.flatMap((h,j)=>h.custom.map((z,k)=>z?.[7]?.dragon?{h,j,k,z}:null).filter(Boolean))
+}
+function lyIssues(t){
+ const a=lySlots(t),errors=[]
+ if(!a.length)return errors
+ if(chapterId(t)!==30)errors.push('推演战法仅适用于龙舆争衡，请卸下或切换剧本')
+ if(a.length>1)errors.push('全队只能携带一套推演战法')
+ for(let {z} of a){let msg=lyError(z);if(msg)errors.push(msg)}
+ if(a.some(({z})=>z[0]==='阵法')&&t.m.flatMap(h=>[1,2].map(i=>skill(h,i))).filter(z=>z?.[0]==='阵法').length>1)errors.push('阵法推演与现有阵法冲突')
+ return errors
+}
+function starTrait(n){
+ const g=longStars.findIndex(a=>a.includes(n))
+ if(g>=0)return ['铁骑纵横 · 骑适性提升，速度 +20','坚盾如山 · 盾适性提升，统率 +20','矢贯长空 · 弓适性提升，智力 +20','锐枪破阵 · 枪适性提升，武力 +20'][g]
+ if(['袁术','关银屏','陆逊'].includes(n))return '善谋多断 · 主动率 +3%'
+ if(['SP荀彧','SP朱儁','SP曹真'].includes(n))return '合纵连横 · 二人协力'
+ if(['凌统','张角','诸葛亮'].includes(n))return '意气相投 · 三人缘分减一'
+ if(['SP周瑜','贾诩','庞统'].includes(n))return '举重若轻 · 统御 −1（仅提示）'
+ return ''
+}
