@@ -2,27 +2,17 @@
 
 静态中文配将工具。浏览器本地完成对阵模拟、克制矩阵、阵容优化、个人库与战报统计，无需应用服务器、数据库、API 密钥或外部资源。计算结果属于非官方模型估算。
 
+[在线使用将策](https://2680815909.github.io/jiangce-pages/)　·　[下载离线包](https://2680815909.github.io/jiangce-pages/jiangce.zip)
+
 ## 打开网页
 
-直接在浏览器打开 `docs/index.html`。部署时只需发布 `docs` 目录的内容。所有内部链接均为相对路径，兼容网站根目录与项目子目录。
+在线版免登录。离线使用时先解压下载的 ZIP，再用浏览器打开其中的 `index.html`。微信或文件管理器的预览窗口可能不支持推演。
 
-## 使用 GitHub Pages
+## 发布与更新
 
-1. 在 GitHub 新建空的公开仓库 `jiangce-pages`，把本目录中的 README、docs、src、build.py 推送到 main 分支。也可以直接上传文件，保留目录结构。
-2. 打开仓库 Settings → Pages，Source 选 Deploy from a branch，分支选 main，目录选 /docs，保存。首次构建完成后从该页打开 HTTPS 地址。
-3. 修改 docs 中的文件并推送到 main 后，GitHub Pages 会自动重新发布。公开仓库可使用 GitHub Free 的 Pages 服务，受官方使用规则与限额约束。
-4. 如在 src 中修改可维护源码，先用 Python 3 运行 `python3 build.py` 更新 docs，再提交 src 和 docs。构建不下载任何依赖。没有更改源码时无需构建。
+本仓库使用 GitHub Pages 的 `gh-pages` 分支根目录发布。每次推送到该分支后，GitHub 会自动部署。可在 [Actions](https://github.com/2680815909/jiangce-pages/actions) 查看发布状态。
 
-也可在安装了 GitHub CLI 并完成授权的电脑上，在解压后的本目录执行以下命令。仅适用于尚未创建同名仓库的情况。
-
-```bash
-git init -b main
-git add docs src README.md build.py .gitignore
-git commit -m "Publish Jiangce static site"
-gh repo create jiangce-pages --public --source=. --remote=origin --push
-gh api --method POST 'repos/{owner}/{repo}/pages' -f 'source[branch]=main' -f 'source[path]=/docs'
-gh api 'repos/{owner}/{repo}/pages' --jq '.html_url'
-```
+`main` 分支保存源码、测试和构建产物。修改 `src` 后在仓库根目录执行 `python3 build.py`，用 `cd docs && node ../src/tests/smoke.cjs` 验证网页。将源文件和生成的 `docs` 提交至 `main`，再将 `docs` 的内容连同 `.nojekyll` 同步至 `gh-pages` 根目录。仅更新 `main` 不会改变线上版本。
 
 ## 数据迁移
 
