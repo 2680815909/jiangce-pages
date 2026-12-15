@@ -1,0 +1,8 @@
+src/dist/index.html
+src/dist/offline.html
+src/dist/jiangce.zip
+*.json
+*.csv
+.env*
+.DS_Store
+__pycache__/
