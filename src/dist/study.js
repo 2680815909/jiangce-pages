@@ -31,43 +31,17 @@ function pacePanel(){
  ${invalid.length?'<p>调整冲突后可预览行动顺序。</p>':speedLine(firstFrame())}
  <details><summary>${notes.length?'配队提示 · '+notes.length+' 条':'查看先后手规则'}　·　固定种子预览</summary><p>先攻优先，遇袭后置，两者抵消。同档按有效速度降序，同速由种子抽签。回合中速度变化影响下一轮排序。预览与随机对战可能不同。</p>${html(notes,n=>'<p>'+esc(n)+'</p>')}</details></section>`
 }
-function shiftSpeed(h,delta){
- let spare=Math.max(0,points(h)-sum(h.p))
- if(delta<0||delta>points(h)-h.p[3]||sum(h.p)>points(h))return false
- let need=Math.max(0,delta-spare)
- for(let k of [0,1,2].sort((a,b)=>h.p[b]-h.p[a])){let q=Math.min(need,h.p[k]);h.p[k]-=q;need-=q}
- h.p[3]+=delta
- return !need
-}
-function pacePlan(pair,a,b){
- let frame=firstFrame(pair),find=(f,id)=>f?.order.find(o=>o.id===id)
- let x=find(frame,a),y=find(frame,b)
- if(!x||!y||a===b)return {reason:'请选两名不同且可行动的武将'}
- if(x.p!==y.p)return {reason:x.p>y.p?'已占先手档位，无需挪点。':'行动档位落后，单靠加速无法反超。请检查先攻、遇袭和兵书。'}
- if(x.v>y.v)return {reason:'当前速度已超过目标 '+(x.v-y.v).toFixed(2)+'，无需挪点。'}
- const i=Math.floor(a/3),j=a%3,h=pair[i].m[j]
- for(let delta=1;delta<=points(h)-h.p[3];delta++){
-  let next=copy(pair),m=next[i].m[j]
-  if(!shiftSpeed(m,delta))break
-  let after=firstFrame(next),u=find(after,a),v=find(after,b)
-  if(u&&v&&u.p===v.p&&u.v>v.v){
-   const cost=attrs.slice(0,3).map((n,k)=>h.p[k]!==m.p[k]?n+' −'+(h.p[k]-m.p[k]):'').filter(Boolean).join('，')
-   return {next,delta,reason:`${h.n} 速度加点 +${delta}${cost?'，'+cost:''}。首回合速度 ${x.v} → ${u.v}，超过 ${y.n} 的 ${v.v}。`}
-  }
- }
- return {reason:'把可用点数全给速度也无法稳定超过目标。可尝试先攻、速战或调整装备。'}
-}
 function paceDialog(a=0,b=3){
  if(ts.some(t=>teamIssues(t).length))return toast('请先处理队伍战法冲突')
  let names=ts.flatMap((t,i)=>t.m.map(h=>side[i]+' · '+h.n)),p=pacePlan(ts,a,b)
  const menu=(id,v)=>`<select id="${id}" onchange="paceDialog(+$('paceA').value,+$('paceB').value)">${opts(names,names[v])}</select>`
- modal('配速试算',speedLine(firstFrame())+`<div class="fields">${label('加速武将',menu('paceA',a))}${label('想要先于',menu('paceB',b))}</div><h3>${esc(p.reason)}</h3><p>固定种子下，从 1 点起逐点试算。优先用余点，再从加点最多的属性挪出。双方都可选，适合比较先手控制或辅助先解控。多场试算仍按我方视角计分。</p>${p.next?speedLine(firstFrame(p.next))+studyCount():''}`,p.next?btn('直接应用',`applyPace(${a},${b},false)`,'border')+ok(`applyPace(${a},${b},true)`,'原方案对比'):'',true)
+ modal('配速试算',speedLine(firstFrame())+`<div class="fields">${label('加速武将',menu('paceA',a))}${label('想要先于',menu('paceB',b))}</div><h3>${esc(p.summary||p.reason)}</h3><p>固定种子下，从 1 点起逐点试算。优先用余点，再从加点最多的属性挪出。双方都可选，适合比较先手控制或辅助先解控。多场试算仍按我方视角计分。</p>${p.next?speedLine(firstFrame(p.next))+studyCount():''}`,p.next?btn('直接应用',`applyPace(${a},${b},false)`,'border')+ok(`applyPace(${a},${b},true)`,'原方案对比'):'',true)
 }
 function applyPace(a,b,test){
  let p=pacePlan(ts,a,b)
- if(!p.next)return toast(p.reason)
+ if(!p.next)return toast(p.summary||p.reason)
  if(!test){ts=p.next;refresh();return}
- run('配速试算',+$('studyN').value,[copy(ts),p.next],BASE_SEED,true,{title:p.reason})
+ run('配速试算',+$('studyN').value,[copy(ts),p.next],BASE_SEED,true,{title:p.summary||p.reason})
 }
 let frameIndex=0
 function turnView(r){
